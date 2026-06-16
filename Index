@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sundrop Orchard — Post-Click Hunt Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Outfit:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    --bg-dusk:#0F3D3E;
+    --bg-dusk-deep:#0A2A2B;
+    --accent-amber:#F4A93B;
+    --peach:#F8C9A0;
+    --cream:#FBF3E4;
+    --plum:#6B2D5C;
+    --plum-deep:#3F2138;
+    --display-font:'Baloo 2', sans-serif;
+    --body-font:'Outfit', sans-serif;
+    --mono-font:'Space Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0;
+    padding:0;
+    background:var(--bg-dusk-deep);
+    font-family:var(--body-font);
+    color:var(--cream);
+  }
+
+  body{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:48px 20px 64px;
+    gap:32px;
+  }
+
+  .page-header{
+    max-width:480px;
+    text-align:center;
+  }
+
+  .eyebrow{
+    font-family:var(--mono-font);
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--accent-amber);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+
+  .page-title{
+    font-family:var(--display-font);
+    font-weight:700;
+    font-size:26px;
+    line-height:1.25;
+    margin:0 0 12px;
+    color:var(--cream);
+  }
+
+  .page-caption{
+    font-size:14px;
+    line-height:1.6;
+    color:rgba(251,243,228,0.72);
+    margin:0;
+  }
+
+  /* ---------- Phone frame ---------- */
+
+  .stage{
+    width:min(375px, 92vw);
+    position:relative;
+  }
+
+  .phone-frame{
+    position:relative;
+    width:100%;
+    aspect-ratio:375/812;
+    background:var(--bg-dusk);
+    border-radius:42px;
+    border:8px solid #061A1B;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04);
+    overflow:hidden;
+  }
+
+  .notch{
+    position:absolute;
+    top:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:38%;
+    height:22px;
+    background:#061A1B;
+    border-radius:0 0 16px 16px;
+    z-index:30;
+  }
+
+  .home-indicator{
+    position:absolute;
+    bottom:8px;
+    left:50%;
+    transform:translateX(-50%);
+    width:34%;
+    height:5px;
+    border-radius:4px;
+    background:rgba(251,243,228,0.55);
+    z-index:30;
+  }
+
+  .status-bar{
+    position:relative;
+    z-index:20;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 22px 6px;
+    font-family:var(--mono-font);
+    font-size:12px;
+    color:var(--cream);
+  }
+
+  .status-icons{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .bars span{
+    display:inline-block;
+    width:3px;
+    margin-right:1px;
+    background:var(--cream);
+    vertical-align:bottom;
+  }
+  .bars span:nth-child(1){height:4px;}
+  .bars span:nth-child(2){height:6px;}
+  .bars span:nth-child(3){height:8px;}
+  .bars span:nth-child(4){height:10px;}
+
+  .battery{
+    width:20px;
+    height:10px;
+    border:1.4px solid var(--cream);
+    border-radius:2px;
+    position:relative;
+    display:inline-block;
+  }
+  .battery::after{
+    content:'';
+    position:absolute;
+    right:-3px;
+    top:3px;
+    width:2px;
+    height:4px;
+    background:var(--cream);
+    border-radius:0 1px 1px 0;
+  }
+  .battery::before{
+    content:'';
+    position:absolute;
+    inset:1.5px;
+    width:70%;
+    background:var(--cream);
+    border-radius:1px;
+  }
+
+  /* ---------- Screens ---------- */
+
+  .screen-panel{
+    display:none;
+    position:relative;
+    height:calc(100% - 40px);
+    flex-direction:column;
+  }
+  .screen-panel.active{ display:flex; }
+
+  /* ----- Intro ----- */
+
+  #screen-intro{
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    padding:0 30px;
+    gap:18px;
+  }
+
+  .intro-eyebrow{
+    font-family:var(--mono-font);
+    font-size:11px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--peach);
+  }
+
+  .intro-headline{
+    font-family:var(--display-font);
+    font-weight:800;
+    font-size:28px;
+    line-height:1.22;
+    color:var(--cream);
+    margin:0;
+  }
+
+  .intro-sub{
+    font-size:14.5px;
+    line-height:1.55;
+    color:rgba(251,243,228,0.78);
+    margin:0;
+    max-width:280px;
+  }
+
+  .btn-primary{
+    font-family:var(--body-font);
+    font-weight:600;
+    font-size:15px;
+    color:#1B1208;
+    background:linear-gradient(180deg,#FBC56B,var(--accent-amber));
+    border:none;
+    border-radius:999px;
+    padding:14px 30px;
+    cursor:pointer;
+    box-shadow:0 10px 22px -8px rgba(244,169,59,0.55);
+    margin-top:6px;
+  }
+  .btn-primary:focus-visible, .link-btn:focus-visible, .treat-spot:focus-visible, .icon-close:focus-visible{
+    outline:2px solid var(--peach);
+    outline-offset:3px;
+  }
+
+  .link-btn{
+    background:none;
+    border:none;
+    color:rgba(251,243,228,0.65);
+    font-family:var(--body-font);
+    font-size:12.5px;
+    text-decoration:underline;
+    cursor:pointer;
+    padding:6px;
+  }
+
+  /* ----- Hunt ----- */
+
+  #screen-hunt{ height:calc(100% - 40px); }
+
+  .hunt-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:6px 20px 4px;
+    z-index:10;
+  }
+
+  .wordmark{
+    font-family:var(--display-font);
+    font-weight:700;
+    font-size:14px;
+    color:var(--cream);
+  }
+
+  .basket{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:rgba(0,0,0,0.18);
+    padding:5px 10px;
+    border-radius:999px;
+  }
+
+  #counter{
+    font-family:var(--mono-font);
+    font-size:12.5px;
+    color:var(--peach);
+  }
+
+  .hunt-instruction{
+    text-align:center;
+    font-size:11.5px;
+    color:rgba(251,243,228,0.55);
+    margin:0 0 4px;
+    letter-spacing:0.04em;
+  }
+
+  .toast{
+    position:absolute;
+    top:64px;
+    left:50%;
+    transform:translateX(-50%) translateY(-8px);
+    background:rgba(6,26,27,0.85);
+    color:var(--peach);
+    font-family:var(--mono-font);
+    font-size:11.5px;
+    padding:6px 14px;
+    border-radius:999px;
+    opacity:0;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:25;
+    white-space:nowrap;
+  }
+  .toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+
+  .scene-wrap{
+    position:relative;
+    flex:1;
+    margin:0 14px 14px;
+    border-radius:18px;
+    overflow:hidden;
+  }
+
+  .scene-svg{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+  }
+
+  .treat-spot{
+    position:absolute;
+    width:38px;
+    height:38px;
+    transform:translate(-50%,-50%);
+    background:none;
+    border:none;
+    padding:0;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:5;
+  }
+
+  .treat-dot{
+    width:16px;
+    height:16px;
+    border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #FDD79A, var(--accent-amber) 60%, #C97A1E 100%);
+    box-shadow:0 0 12px 4px rgba(244,169,59,0.55);
+    animation:pulseGlow 1.9s ease-in-out infinite;
+  }
+
+  .treat-spot:hover .treat-dot,
+  .treat-spot:focus-visible .treat-dot{
+    box-shadow:0 0 18px 7px rgba(244,169,59,0.85);
+  }
+
+  .treat-spot.found{ pointer-events:none; }
+  .treat-spot.found .treat-dot{
+    animation:none;
+    opacity:0;
+    transition:opacity .2s ease;
+  }
+
+  .particle{
+    position:absolute;
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--peach);
+    left:0;
+    top:0;
+    pointer-events:none;
+    animation:burstParticle .7s ease-out forwards;
+    z-index:6;
+  }
+
+  @keyframes pulseGlow{
+    0%,100%{ transform:scale(1); opacity:0.85; }
+    50%{ transform:scale(1.18); opacity:1; }
+  }
+
+  @keyframes burstParticle{
+    0%{ transform:translate(0,0) scale(1); opacity:1; }
+    100%{ transform:translate(var(--dx), var(--dy)) scale(0); opacity:0; }
+  }
+
+  /* ----- Complete ----- */
+
+  #screen-complete{
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    padding:0 30px;
+    gap:14px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .complete-headline{
+    font-family:var(--display-font);
+    font-weight:800;
+    font-size:24px;
+    margin:0;
+  }
+
+  .complete-sub{
+    font-size:13.5px;
+    line-height:1.55;
+    color:rgba(251,243,228,0.8);
+    margin:0;
+    max-width:270px;
+  }
+
+  .offer-chip{
+    font-family:var(--mono-font);
+    font-size:13px;
+    letter-spacing:0.04em;
+    background:rgba(0,0,0,0.22);
+    border:1px dashed rgba(248,201,160,0.55);
+    color:var(--peach);
+    padding:8px 16px;
+    border-radius:10px;
+    margin:4px 0 2px;
+  }
+
+  .complete-footnote{
+    position:absolute;
+    bottom:14px;
+    left:0;
+    right:0;
+    text-align:center;
+    font-family:var(--mono-font);
+    font-size:9.5px;
+    letter-spacing:0.05em;
+    color:rgba(251,243,228,0.4);
+  }
+
+  .confetti-piece{
+    position:absolute;
+    top:-10px;
+    width:7px;
+    height:12px;
+    opacity:0.9;
+    animation:confettiFall linear forwards;
+    z-index:1;
+  }
+
+  @keyframes confettiFall{
+    0%{ transform:translateY(0) rotate(0deg); }
+    100%{ transform:translateY(720px) rotate(420deg); opacity:0; }
+  }
+
+  /* ----- Comparison overlay ----- */
+
+  .overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,0.45);
+    z-index:40;
+    display:flex;
+    align-items:flex-end;
+    visibility:hidden;
+    pointer-events:none;
+  }
+  .overlay.open{
+    visibility:visible;
+    pointer-events:auto;
+  }
+
+  .overlay-panel{
+    width:100%;
+    background:#EDEDED;
+    border-radius:18px 18px 0 0;
+    transform:translateY(100%);
+    transition:transform .32s ease;
+    max-height:78%;
+    overflow:auto;
+  }
+  .overlay.open .overlay-panel{ transform:translateY(0); }
+
+  .overlay-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 16px;
+    border-bottom:1px solid #D8D8D8;
+    font-family:Arial, Helvetica, sans-serif;
+    font-size:11px;
+    color:#777;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+
+  .icon-close{
+    background:none;
+    border:none;
+    font-size:18px;
+    line-height:1;
+    color:#777;
+    cursor:pointer;
+    padding:2px 6px;
+  }
+
+  .pdp-body{
+    font-family:Arial, Helvetica, sans-serif;
+    padding:18px 16px 28px;
+    color:#222;
+  }
+
+  .pdp-thumb{
+    width:100%;
+    height:130px;
+    background:#D9D9D9;
+    border-radius:4px;
+    margin-bottom:14px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#9A9A9A;
+    font-size:11px;
+  }
+
+  .pdp-title{
+    font-size:14px;
+    font-weight:bold;
+    margin:0 0 6px;
+  }
+
+  .pdp-price{
+    font-size:15px;
+    color:#000;
+    margin:0 0 14px;
+  }
+
+  .pdp-btn{
+    width:100%;
+    background:#3866C9;
+    color:#fff;
+    border:none;
+    border-radius:4px;
+    padding:11px;
+    font-size:13px;
+    font-family:Arial, Helvetica, sans-serif;
+    cursor:pointer;
+  }
+
+  .pdp-note{
+    margin-top:14px;
+    font-size:11px;
+    color:#8a8a8a;
+    line-height:1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .treat-dot, .particle, .confetti-piece{ animation:none !important; }
+  }
+
+</style>
+</head>
+<body>
+
+  <div class="page-header">
+    <div class="eyebrow">Roundel O&amp;O Concept — Phase 1</div>
+    <h1 class="page-title">From click to harvest: a post-click brand experience</h1>
+    <p class="page-caption">A guest taps a Sundrop Orchard ad and lands here instead of a standard product page — a short hidden-treat hunt, then the brand story and an offer. Tap the phone to play it through.</p>
+  </div>
+
+  <div class="stage">
+    <div class="phone-frame" id="phoneFrame">
+      <div class="notch"></div>
+
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <span class="bars"><span></span><span></span><span></span><span></span></span>
+          <span class="battery"></span>
+        </div>
+      </div>
+
+      <!-- INTRO -->
+      <section class="screen-panel active" id="screen-intro">
+        <div class="intro-eyebrow">Sundrop Orchard</div>
+        <h2 class="intro-headline">Five treats are<br/>hiding in our<br/>golden grove.</h2>
+        <p class="intro-sub">Find them all to unlock 15% off your first bag — and the story behind the harvest.</p>
+        <button class="btn-primary" id="startBtn">Start the hunt</button>
+        <button class="link-btn" id="compareBtn">See today's experience</button>
+      </section>
+
+      <!-- HUNT -->
+      <section class="screen-panel" id="screen-hunt">
+        <div class="hunt-header">
+          <span class="wordmark">Sundrop Orchard</span>
+          <div class="basket">
+            <span id="counter">0/5</span>
+          </div>
+        </div>
+        <p class="hunt-instruction">Tap to find the hidden treats</p>
+
+        <div class="toast" id="toast"></div>
+
+        <div class="scene-wrap" id="sceneWrap">
+          <svg class="scene-svg" viewBox="0 0 390 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0F3D3E"/>
+                <stop offset="55%" stop-color="#1B4A48"/>
+                <stop offset="100%" stop-color="#F0A23A"/>
+              </linearGradient>
+              <radialGradient id="sunGlow" cx="50%" cy="60%" r="45%">
+                <stop offset="0%" stop-color="#FBC56B" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#FBC56B" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect x="0" y="0" width="390" height="520" fill="url(#skyGrad)"/>
+            <circle cx="195" cy="320" r="150" fill="url(#sunGlow)"/>
+            <ellipse cx="195" cy="430" rx="320" ry="120" fill="#143B39"/>
+            <ellipse cx="70" cy="465" rx="230" ry="100" fill="#0F2F2D"/>
+            <g>
+              <rect x="64" y="252" width="9" height="68" fill="#3F2138"/>
+              <ellipse cx="69" cy="240" rx="46" ry="40" fill="#6B2D5C"/>
+            </g>
+            <g>
+              <rect x="300" y="222" width="9" height="78" fill="#3F2138"/>
+              <ellipse cx="305" cy="206" rx="50" ry="44" fill="#5C2650"/>
+            </g>
+            <g>
+              <rect x="226" y="352" width="7" height="48" fill="#3F2138"/>
+              <ellipse cx="230" cy="342" rx="32" ry="28" fill="#6B2D5C"/>
+            </g>
+            <circle cx="56" cy="232" r="3.5" fill="#A8557F" opacity="0.55"/>
+            <circle cx="86" cy="252" r="3" fill="#A8557F" opacity="0.5"/>
+            <circle cx="318" cy="198" r="3.5" fill="#A8557F" opacity="0.5"/>
+            <circle cx="290" cy="216" r="3" fill="#A8557F" opacity="0.45"/>
+            <ellipse cx="140" cy="448" rx="44" ry="24" fill="#163B3A"/>
+            <ellipse cx="262" cy="466" rx="48" ry="22" fill="#123332"/>
+            <rect x="0" y="480" width="390" height="40" fill="#0A2422"/>
+          </svg>
+
+          <button class="treat-spot" style="left:17.9%; top:50%;" data-flavor="Ripe Peach" aria-label="Hidden treat in the left tree">
+            <span class="treat-dot"></span>
+          </button>
+          <button class="treat-spot" style="left:50%; top:65.4%;" data-flavor="Sun Plum" aria-label="Hidden treat near the sun glow">
+            <span class="treat-dot"></span>
+          </button>
+          <button class="treat-spot" style="left:78.2%; top:44.2%;" data-flavor="Wild Cherry" aria-label="Hidden treat in the right tree">
+            <span class="treat-dot"></span>
+          </button>
+          <button class="treat-spot" style="left:35.9%; top:84.6%;" data-flavor="Honey Apricot" aria-label="Hidden treat in the low bush">
+            <span class="treat-dot"></span>
+          </button>
+          <button class="treat-spot" style="left:66.7%; top:88.5%;" data-flavor="Golden Fig" aria-label="Hidden treat in the foreground bush">
+            <span class="treat-dot"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- COMPLETE -->
+      <section class="screen-panel" id="screen-complete">
+        <h2 class="complete-headline">You found them all.</h2>
+        <p class="complete-sub">Sundrop Orchard Fruit Gummies — five ripe flavors, picked at peak season and slow-cooked in small batches.</p>
+        <div class="offer-chip">CODE: HARVEST15 — 15% off</div>
+        <button class="btn-primary">Add to cart</button>
+        <button class="link-btn">Read the full harvest story</button>
+        <div class="complete-footnote">Concept prototype — Roundel O&amp;O, Phase 1</div>
+      </section>
+
+      <div class="home-indicator"></div>
+
+      <!-- COMPARISON OVERLAY -->
+      <div class="overlay" id="compareOverlay">
+        <div class="overlay-panel">
+          <div class="overlay-header">
+            <span>What guests see today</span>
+            <button class="icon-close" id="closeCompare" aria-label="Close">×</button>
+          </div>
+          <div class="pdp-body">
+            <div class="pdp-thumb">Product image</div>
+            <p class="pdp-title">Sundrop Orchard Fruit Gummies, 5oz</p>
+            <p class="pdp-price">$4.99</p>
+            <button class="pdp-btn">Add to Cart</button>
+            <p class="pdp-note">This is the standard PDP a guest lands on today after clicking a Sundrop Orchard ad — no brand story, no engagement, straight to the buy box.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  (function(){
+    var totalTreats = 5;
+    var found = new Set();
+
+    function showScreen(id){
+      document.querySelectorAll('.screen-panel').forEach(function(p){ p.classList.remove('active'); });
+      document.getElementById(id).classList.add('active');
+    }
+
+    document.getElementById('startBtn').addEventListener('click', function(){
+      showScreen('screen-hunt');
+    });
+
+    var compareOverlay = document.getElementById('compareOverlay');
+    document.getElementById('compareBtn').addEventListener('click', function(){
+      compareOverlay.classList.add('open');
+    });
+    document.getElementById('closeCompare').addEventListener('click', function(){
+      compareOverlay.classList.remove('open');
+    });
+
+    var toast = document.getElementById('toast');
+    var toastTimer = null;
+    function showToast(text){
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1100);
+    }
+
+    var sceneWrap = document.getElementById('sceneWrap');
+    function spawnBurst(x, y){
+      for(var i=0;i<6;i++){
+        var p = document.createElement('span');
+        p.className = 'particle';
+        var angle = (Math.PI * 2 * i) / 6;
+        var dist = 22 + Math.random()*10;
+        p.style.setProperty('--dx', (Math.cos(angle)*dist) + 'px');
+        p.style.setProperty('--dy', (Math.sin(angle)*dist) + 'px');
+        p.style.left = x + 'px';
+        p.style.top = y + 'px';
+        sceneWrap.appendChild(p);
+        setTimeout(function(el){ return function(){ el.remove(); }; }(p), 750);
+      }
+    }
+
+    function spawnConfetti(container){
+      var colors = ['#F4A93B', '#F8C9A0', '#6B2D5C', '#FBF3E4'];
+      for(var i=0;i<26;i++){
+        var c = document.createElement('span');
+        c.className = 'confetti-piece';
+        c.style.left = (Math.random()*100) + '%';
+        c.style.background = colors[i % colors.length];
+        c.style.animationDuration = (1.6 + Math.random()*1.2) + 's';
+        c.style.animationDelay = (Math.random()*0.4) + 's';
+        container.appendChild(c);
+        setTimeout(function(el){ return function(){ el.remove(); }; }(c), 3200);
+      }
+    }
+
+    document.querySelectorAll('.treat-spot').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if(btn.classList.contains('found')) return;
+        btn.classList.add('found');
+        found.add(btn.dataset.flavor);
+
+        var wrapRect = sceneWrap.getBoundingClientRect();
+        var btnRect = btn.getBoundingClientRect();
+        spawnBurst(btnRect.left - wrapRect.left + btnRect.width/2, btnRect.top - wrapRect.top + btnRect.height/2);
+
+        showToast(btn.dataset.flavor + ' found');
+        document.getElementById('counter').textContent = found.size + '/' + totalTreats;
+
+        if(found.size === totalTreats){
+          setTimeout(function(){
+            showScreen('screen-complete');
+            spawnConfetti(document.getElementById('screen-complete'));
+          }, 900);
+        }
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
+
